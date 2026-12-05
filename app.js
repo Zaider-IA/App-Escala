@@ -1,6 +1,6 @@
 /* ===== js/base.js ===== */
 /* Base: conexão, estado, utilitários de data/texto, ícones e cálculo dos feriados */
-const APP_VERSAO = '13 · 05/12/2026';
+const APP_VERSAO = '14 · 05/12/2026';
 const db = supabase.createClient(CFG.url, CFG.key);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -79,7 +79,7 @@ function turnoDia(e,k){
   if(md==='fechado'&&e.tipo!=='flexivel')return null;
   const ov=idxDias().get(e.id+'|'+k);
   if(ov)return {en:hhmm(ov.entrada),sa:hhmm(ov.saida),...(ov.entrada2&&ov.saida2?{en2:hhmm(ov.entrada2),sa2:hhmm(ov.saida2)}:{})};
-  if(e.tipo==='flexivel'||md==='especial')return null;
+  if(e.tipo==='flexivel'||e.tipo==='rotativo'||md==='especial')return null; // rotativo: só vale o que está escalado dia a dia
   if(e.data_inicio&&k<e.data_inicio)return null; // ainda não tinha começado
   const sc=idxEsc().get(e.id+'|'+diaSemana(k));
   return sc&&!sc.folga&&sc.entrada&&sc.saida?{en:hhmm(sc.entrada),sa:hhmm(sc.saida)}:null;
@@ -241,8 +241,8 @@ function modal(title, body, onSave, label){
 }
 const opts = (list, sel) => list.map(([v,t]) => `<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
 const NAV=[['inicio','Início','home'],['escala','Escala','cal'],['faltas','Faltas','clip'],['func','Equipe','users'],['mais','Mais','more']];
-const SUB={horasdev:'Horas devidas',feriados:'Feriados',resumo:'Relatório',conta:'Minha conta',sabados:'Escala dos sábados',ponto:'Folha de ponto',relper:'Relatório por período',design:'Design',ferescala:'Escala dos feriados',saldo:'Saldo de folgas',saldoemp:'Extrato de folgas',historico:'Histórico',backup:'Backup'};
-const BACK={horasdev:['inicio','Início'],sabados:['escala','Escala'],ponto:['func','Equipe'],relper:['resumo','Relatório'],saldoemp:['saldo','Saldo de folgas']};
+const SUB={sugestao:'Sugerir escala do mês',horasdev:'Horas devidas',feriados:'Feriados',resumo:'Relatório',conta:'Minha conta',sabados:'Escala dos sábados',ponto:'Folha de ponto',relper:'Relatório por período',design:'Design',ferescala:'Escala dos feriados',saldo:'Saldo de folgas',saldoemp:'Extrato de folgas',historico:'Histórico',backup:'Backup'};
+const BACK={sugestao:['mais','Mais'],horasdev:['inicio','Início'],sabados:['escala','Escala'],ponto:['func','Equipe'],relper:['resumo','Relatório'],saldoemp:['saldo','Saldo de folgas']};
 const bind = {};
 function hdr(t,sub,u){
   const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -254,7 +254,7 @@ function hdr(t,sub,u){
 }
 function render(){
   const t=S.tab, sub=SUB[t], nav=BACK[t]&&NAV.some(n=>n[0]===BACK[t][0])?BACK[t][0]:sub?'mais':t, u=(S.user&&S.user.user_metadata)||{};
-  const V={inicio:vInicio,escala:vEscala,faltas:vFaltas,func:vFunc,mais:vMais,feriados:vFeriados,resumo:vResumo,conta:vConta,sabados:vSabados,ponto:vPonto,relper:vRelPer,design:vDesign,ferescala:vFerEscala,saldo:vSaldo,saldoemp:vSaldoEmp,horasdev:vHorasDev,historico:vHistorico,backup:vBackup};
+  const V={inicio:vInicio,escala:vEscala,faltas:vFaltas,func:vFunc,mais:vMais,feriados:vFeriados,resumo:vResumo,conta:vConta,sabados:vSabados,ponto:vPonto,relper:vRelPer,design:vDesign,ferescala:vFerEscala,saldo:vSaldo,saldoemp:vSaldoEmp,horasdev:vHorasDev,sugestao:vSugestao,historico:vHistorico,backup:vBackup};
   $('#app').innerHTML=`${hdr(t,sub,u)}
   <main>${V[t]()}</main>${(t==='faltas'||t==='func')?'<button class="fab" id="fab">+</button>':''}
   <nav class="bn">${NAV.map(([k,n,i])=>`<button class="${nav===k?'on':''}" data-t="${k}"><i>${ic(i)}</i>${n}</button>`).join('')}</nav>`;
@@ -316,7 +316,7 @@ bind.inicio=()=>{
   document.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{pendencias()[+b.dataset.pd].ir();render();scrollTo(0,0)});
 };
 function vMais(){
-  return `<div class="card">${[['sabados','cal','Escala dos sábados','Planeje o mês inteiro'],['ferescala','star','Escala dos feriados','Aberto, fechado ou horário especial'],['feriados','star','Feriados','Nacionais e extras'],['saldo','cal','Saldo de folgas','Dias de folga de cada um, com anotações'],['resumo','chart','Relatório','Tudo do mês para os donos'],['historico','history','Histórico','Veja e restaure o que foi apagado'],['backup','download','Backup','Baixe ou restaure todos os dados'],['design','palette','Design','Cores, foto de topo e logo'],['conta','user','Minha conta','Perfil, senha e instalar app']].map(([k,i,t,d],n)=>`<div class="it" data-go="${k}"><div class="av">${ic(i)}</div><div class="grow"><b>${t}</b><br><small>${d}</small></div>${ic('chev')}</div>`).join('')}
+  return `<div class="card">${[['sugestao','cal','Sugerir escala do mês','Escala 5x2 a partir do mês anterior'],['sabados','cal','Escala dos sábados','Planeje o mês inteiro'],['ferescala','star','Escala dos feriados','Aberto, fechado ou horário especial'],['feriados','star','Feriados','Nacionais e extras'],['saldo','cal','Saldo de folgas','Dias de folga de cada um, com anotações'],['resumo','chart','Relatório','Tudo do mês para os donos'],['historico','history','Histórico','Veja e restaure o que foi apagado'],['backup','download','Backup','Baixe ou restaure todos os dados'],['design','palette','Design','Cores, foto de topo e logo'],['conta','user','Minha conta','Perfil, senha e instalar app']].map(([k,i,t,d],n)=>`<div class="it" data-go="${k}"><div class="av">${ic(i)}</div><div class="grow"><b>${t}</b><br><small>${d}</small></div>${ic('chev')}</div>`).join('')}
   <div class="it" id="so"><div class="av t4">${ic('out')}</div><div class="grow"><b>Sair</b></div></div></div><p class="mut" style="text-align:center;margin:10px 0 0"><small>Versão ${APP_VERSAO}</small></p>`;
 }
 bind.mais=()=>{
@@ -471,11 +471,12 @@ function empForm(e){
   const sc=e?S.esc.filter(x=>x.funcionario_id===e.id):[];
   const rows=[1,2,3,4,5,6,0].map(i=>{const r=sc.find(x=>x.dia_semana===i),on=r?!r.folga:(i>=1&&i<=5);
     return `<div class="dia"><label class="dl"><input type="checkbox" name="f${i}" ${on?'checked':''}><b>${DIAS_L[i]}</b></label><div class="hrs"><input type="time" name="e${i}" value="${hhmm(r&&r.entrada)||'08:00'}"><input type="time" name="s${i}" value="${hhmm(r&&r.saida)||'17:00'}"></div></div>`}).join('');
-  const fx=e&&e.tipo==='flexivel';
+  const fx=e&&e.tipo==='flexivel',rt=e&&e.tipo==='rotativo',r0=sc.find(x=>!x.folga)||sc[0]||{};
   modal(e?'Editar funcionário':'Novo funcionário',
     `<label>Nome<input name="nome" value="${esc(e&&e.nome)}"></label><label>Cargo<input name="cargo" value="${esc(e&&e.cargo)}"></label><label>Telefone<input name="tel" value="${esc(e&&e.telefone)}"></label><label>Começou a trabalhar em (opcional)<input type="date" name="ini" value="${(e&&e.data_inicio)||''}"></label><p class="mut" style="margin:-4px 0 8px"><small>Para quem entrou recentemente: a escala fixa só conta a partir desse dia. Deixe em branco para quem já trabalha há tempo.</small></p>
-    <label>Tipo de escala<select name="tp"><option value="fixo" ${fx?'':'selected'}>Fixa: dias e horários da semana</option><option value="flexivel" ${fx?'selected':''}>Flexível: X dias por semana, horário livre</option></select></label>
+    <label>Tipo de escala<select name="tp"><option value="fixo" ${fx||rt?'':'selected'}>Fixa: dias e horários da semana</option><option value="rotativo" ${rt?'selected':''}>Rotativa 5x2: as folgas mudam; o app sugere o mês</option><option value="flexivel" ${fx?'selected':''}>Flexível: X dias por semana, horário livre</option></select></label>
     <div id="bx"><h4 style="margin:10px 0 2px">Dias fixos de trabalho</h4><p class="mut" style="margin:0 0 6px"><small>Marque só os dias em que ele trabalha toda semana. Sábado alternado: deixe desmarcado e use a Escala dos sábados.</small></p>${rows}</div>
+    <div id="br" style="display:none"><div class="row"><label class="grow">Entrada padrão<input type="time" name="re" value="${hhmm(r0.entrada)||'08:00'}"></label><label class="grow">Saída padrão<input type="time" name="rs" value="${hhmm(r0.saida)||'17:00'}"></label></div><p class="mut"><small>Os dias de trabalho e de folga do mês são montados em Mais &gt; Sugerir escala do mês, ou um a um na aba Escala.</small></p></div>
     <div id="bf" style="display:none"><div class="row"><label class="grow">Dias por semana<input type="number" min="1" max="7" name="ds" value="${e?e.dias_semana:3}"></label><label class="grow">Horas por dia<input type="number" step="0.25" min="1" name="hd" value="${e?e.horas_dia:5}"></label></div><p class="mut"><small>Você escolhe o dia e a hora de entrada de cada semana na aba Escala.</small></p></div>`,
     async d=>{
       const g=n=>d.querySelector(`[name="${n}"]`),flex=g('tp').value==='flexivel';
@@ -484,10 +485,12 @@ function empForm(e){
       const ini=g('ini').value;if(ini||(S.emps[0]&&'data_inicio' in S.emps[0]))p.data_inicio=ini||null;
       let id=e&&e.id;
       try{if(id)await ck(db.from('funcionarios').update(p).eq('id',id));else id=(await ck(db.from('funcionarios').insert(p).select().single())).data.id}
-      catch(er){if(/data_inicio/.test(er.message))throw Error('Para usar a data de início, rode a migração 007 no Supabase (SQL Editor; veja o README).');throw er}
-      if(!flex){const l=[0,1,2,3,4,5,6].map(i=>({funcionario_id:id,dia_semana:i,folga:!g('f'+i).checked,entrada:g('e'+i).value||null,saida:g('s'+i).value||null}));await ck(db.from('escalas').upsert(l,{onConflict:'funcionario_id,dia_semana'}))}
+      catch(er){if(/data_inicio/.test(er.message))throw Error('Para usar a data de início, rode a migração 007 no Supabase (SQL Editor; veja o README).');if(/tipo_ok|check constraint/i.test(er.message))throw Error('Para usar a escala rotativa, rode a migração 008 no Supabase (SQL Editor; veja o README).');throw er}
+      const tp=g('tp').value;
+      if(tp==='fixo'){const l=[0,1,2,3,4,5,6].map(i=>({funcionario_id:id,dia_semana:i,folga:!g('f'+i).checked,entrada:g('e'+i).value||null,saida:g('s'+i).value||null}));await ck(db.from('escalas').upsert(l,{onConflict:'funcionario_id,dia_semana'}))}
+      else if(tp==='rotativo'){const l=[0,1,2,3,4,5,6].map(i=>{const x=sc.find(y=>y.dia_semana===i);return {funcionario_id:id,dia_semana:i,folga:x?x.folga:true,entrada:g('re').value||null,saida:g('rs').value||null}});await ck(db.from('escalas').upsert(l,{onConflict:'funcionario_id,dia_semana'}))}
     });
-  const d=[...document.querySelectorAll('dialog')].pop(),tg=()=>{const f=d.querySelector('[name="tp"]').value==='flexivel';d.querySelector('#bx').style.display=f?'none':'';d.querySelector('#bf').style.display=f?'':'none'};
+  const d=[...document.querySelectorAll('dialog')].pop(),tg=()=>{const v=d.querySelector('[name="tp"]').value;d.querySelector('#bx').style.display=v==='fixo'?'':'none';d.querySelector('#bf').style.display=v==='flexivel'?'':'none';d.querySelector('#br').style.display=v==='rotativo'?'':'none'};
   d.querySelector('[name="tp"]').onchange=tg;tg();
   d.querySelectorAll('.dia input[type=checkbox]').forEach(c=>{const t=()=>c.closest('.dia').classList.toggle('off',!c.checked);c.onchange=t;t()});
 }
@@ -1149,6 +1152,146 @@ function pdfNotaBox(doc,c,y,texto){
   ft(8.5,false);T(K.ink);ls.forEach((t,i)=>doc.text(t,M+6,y+11+i*4.2));
   return y+h+7;
 }
+
+/* ===== js/tela-sugestao.js ===== */
+/* Tela: Sugerir escala do mês (5x2 rotativa) — lê o mês anterior e propõe o próximo; o gerente confere antes de salvar */
+
+// ---------- Algoritmo (sem IA: regras) ----------
+// o = { ym, ids, minDia, minDom, padrao:{en,sa} }
+function sugerirEscala(o){
+  const [y,m]=o.ym.split('-').map(Number),n=new Date(y,m,0).getDate(),FM=ferMapa(y),isFer=k=>!!FM[k];
+  const emps=o.ids.map(id=>S.emps.find(e=>e.id===id)).filter(e=>e&&e.tipo!=='flexivel').sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const N=emps.length,R={ym:o.ym,ids:emps.map(e=>e.id),emps,avisos:[],rows:[],porDia:{},porFunc:{},N};
+  if(!N)return R;
+  const minD=o.minDia>0?Math.min(+o.minDia,N):Math.floor(N*5/7),minS=o.minDom>=0&&o.minDom!==''&&o.minDom!=null?Math.min(+o.minDom,N):minD;
+  R.minD=minD;R.minS=minS;
+  const dias=[...Array(n)].map((_,i)=>iso(new Date(y,m-1,i+1))),pos=k=>(parse(k).getDay()+6)%7,dom=k=>parse(k).getDay()===0;
+  const disp=(e,k)=>!e.data_inicio||k>=e.data_inicio;
+  // --- lê o mês anterior: horário de cada um, domingos trabalhados e sequência de dias seguidos no fim do mês ---
+  const H={};
+  emps.forEach(e=>{
+    const cont={};let domT=0,seq=0,cortou=false;
+    for(let i=1;i<=35;i++){
+      const k=iso(new Date(y,m-1,1-i)),t=turnoDia(e,k);
+      if(t){const c=t.en+'|'+t.sa;cont[c]=(cont[c]||0)+1;if(dom(k))domT++;if(!cortou)seq++}else cortou=true;
+    }
+    let turno=Object.entries(cont).sort((a,b)=>b[1]-a[1])[0];
+    if(turno){const [en,sa]=turno[0].split('|');turno={en,sa,origem:'mês anterior'}}
+    else{const sc=S.esc.filter(x=>x.funcionario_id===e.id),r=sc.find(x=>!x.folga&&x.entrada&&x.saida)||sc.find(x=>x.entrada&&x.saida);
+      turno=r?{en:hhmm(r.entrada),sa:hhmm(r.saida),origem:'cadastro'}:{en:o.padrao.en,sa:o.padrao.sa,origem:'padrão'}}
+    H[e.id]={turno,domT,seq:Math.min(seq,6),domOff:0,prevPos:null};
+  });
+  // --- semanas (segunda a domingo) ---
+  const sem=[];dias.forEach(k=>{const mk=iso(monday(parse(k)));let w=sem.find(x=>x.mk===mk);if(!w)sem.push(w={mk,ds:[]});w.ds.push(k)});
+  const off={},offCnt={},tail={};emps.forEach(e=>{off[e.id]=new Set();tail[e.id]=H[e.id].seq});
+  dias.forEach(k=>offCnt[k]=0);
+  const capD={};dias.forEach(k=>{const nd=emps.filter(e=>disp(e,k)).length;capD[k]=Math.max(0,nd-(dom(k)?minS:minD))});const cap=k=>capD[k];
+  const contig=(a,b)=>iso(new Date(parse(a).getFullYear(),parse(a).getMonth(),parse(a).getDate()+1))===b;
+  sem.forEach((w,wi)=>{
+    const ds=w.ds.filter(k=>!isFer(k));if(!ds.length)return;
+    const ad=e=>ds.filter(k=>disp(e,k));
+    const req=e=>{const a=ad(e).length;return a>=7?2:Math.floor(a*2/7)};
+    // blocos de folga seguidos possíveis
+    // blocos de folga: seguidos (preferidos) e, só para 2 folgas, também separados (quando os seguidos deixariam o dia sem gente)
+    const blocos=(e,r)=>{const a=ad(e),b=[];for(let i=0;i+r<=a.length;i++){let ok=true;for(let j=1;j<r;j++)if(!contig(a[i+j-1],a[i+j]))ok=false;if(ok)b.push(a.slice(i,i+r))}
+      if(r===2)for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(!contig(a[i],a[j])){const x=[a[i],a[j]];x.sep=true;b.push(x)}
+      return b};
+    // sequência de trabalho depois do bloco (limite de 6 dias seguidos)
+    const valido=(e,bl)=>{let s=tail[e.id];for(const k of w.ds){if(isFer(k)||!disp(e,k)){s=0;continue}if(bl.includes(k))s=0;else{s++;if(s>6)return false}}return true};
+    const sobrecarga=bl=>bl.reduce((s,k)=>s+Math.max(0,offCnt[k]+1-cap(k)),0);
+    const aplica=(e,bl)=>{bl.forEach(k=>{off[e.id].add(k);offCnt[k]++;if(dom(k))H[e.id].domOff++});H[e.id].prevPos=bl.map(pos).join(',')};
+    // 1) domingos: quem trabalhou mais domingos no mês anterior (e folgou menos neste) folga primeiro
+    const domDia=ds.find(dom),feitos=new Set();
+    if(domDia){
+      const fila=emps.filter(e=>req(e)>0&&disp(e,domDia)).sort((a,b)=>H[a.id].domOff-H[b.id].domOff||H[b.id].domT-H[a.id].domT||a.nome.localeCompare(b.nome,'pt-BR'));
+      for(const e of fila){
+        if(offCnt[domDia]>=cap(domDia))break;
+        const todos=blocos(e,req(e)).filter(b=>b.includes(domDia)),bons=todos.filter(b=>valido(e,b)),c=(bons.length?bons:(H[e.id].domOff===0?todos:[])).sort((a,b)=>(a.sep?1:0)-(b.sep?1:0));
+        if(c.length){aplica(e,c[0]);feitos.add(e.id)}
+      }
+    }
+    // 2) os demais: escolhe o bloco que menos sobrecarrega os dias e mantém o da semana anterior quando possível
+    const ordem=emps.map((e,i)=>[e,(i+wi*7)%N]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+    for(const e of ordem){
+      if(feitos.has(e.id))continue;const r=req(e);if(r<=0)continue;
+      let c=blocos(e,r);if(!c.length)continue;
+      const bons=c.filter(b=>valido(e,b));if(bons.length)c=bons;
+      c.sort((a,b)=>sobrecarga(a)-sobrecarga(b)||(a.sep?1:0)-(b.sep?1:0)||(a.some(dom)?1:0)-(b.some(dom)?1:0)||((b.map(pos).join(',')===H[e.id].prevPos?1:0)-(a.map(pos).join(',')===H[e.id].prevPos?1:0))||(a.reduce((s,k)=>s+offCnt[k],0)-b.reduce((s,k)=>s+offCnt[k],0)));
+      aplica(e,c[0]);
+    }
+    // sequência no fim da semana (para a próxima)
+    emps.forEach(e=>{let s=tail[e.id];for(const k of w.ds){if(isFer(k)||!disp(e,k)){s=0;continue}s=off[e.id].has(k)?0:s+1}tail[e.id]=s});
+  });
+  // --- garantia final: nunca mais de 6 dias seguidos ---
+  emps.forEach(e=>{let s=H[e.id].seq;dias.forEach(k=>{if(isFer(k))return;if(!disp(e,k)){s=0;return}if(off[e.id].has(k)){s=0;return}s++;if(s>6){off[e.id].add(k);offCnt[k]++;s=0;R.avisos.push(`${e.nome}: folga extra em ${dm(k)} para não passar de 6 dias seguidos.`)}})});
+  // --- resultado ---
+  dias.forEach(k=>{if(isFer(k)){R.porDia[k]={fer:true,trab:0,folg:0};return}
+    const trab=emps.filter(e=>disp(e,k)&&!off[e.id].has(k)),min=dom(k)?minS:minD;
+    R.porDia[k]={trab:trab.length,folg:emps.filter(e=>disp(e,k)&&off[e.id].has(k)).length,min};
+    if(trab.length<min)R.avisos.push(`${SUG_DIAS[parse(k).getDay()]} ${dm(k)}: ${trab.length} trabalham (mínimo ${min}).`);
+    trab.forEach(e=>R.rows.push({funcionario_id:e.id,data:k,entrada:H[e.id].turno.en,saida:H[e.id].turno.sa}))});
+  const doms=dias.filter(k=>dom(k)&&!isFer(k));
+  emps.forEach(e=>{
+    const f=[...off[e.id]].sort(),d=f.filter(dom).length;
+    R.porFunc[e.id]={folgas:f,dom:d,turno:H[e.id].turno,domAnt:H[e.id].domT,seq:H[e.id].seq};
+    if(doms.length&&doms.some(k=>disp(e,k))&&d===0)R.avisos.push(`${e.nome}: não ficou nenhum domingo de folga.`);
+  });
+  return R;
+}
+const SUG_DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+// ---------- Tela ----------
+function sugPadrao(){
+  if(!S.sugP){const t=new Date(),p=new Date(t.getFullYear(),t.getMonth()+1,1);S.sugP={ym:p.getFullYear()+'-'+p2(p.getMonth()+1),minDia:'',minDom:'',en:'08:00',sa:'17:00'}}
+  if(!S.sugSel)S.sugSel=new Set(S.emps.filter(e=>e.ativo&&e.tipo==='rotativo').map(e=>e.id));
+  return S.sugP;
+}
+function sugResumo(R){
+  if(!R)return '';
+  if(!R.N)return '<div class="card mut">Marque pelo menos uma pessoa.</div>';
+  const dias=Object.keys(R.porDia).sort(),ok=dias.filter(k=>!R.porDia[k].fer&&R.porDia[k].trab>=R.porDia[k].min).length,tot=dias.filter(k=>!R.porDia[k].fer).length;
+  return `<div class="card"><b>Sugestão para ${mesNome(R.ym)}</b><p class="mut" style="margin:4px 0 0"><small>${R.N} ${R.N===1?'pessoa':'pessoas'} · mínimo de ${R.minD} por dia${R.minS!==R.minD?` (${R.minS} no domingo)`:''} · mínimo atingido em ${ok} de ${tot} dias. Feriados ficam de fora: monte pela Escala dos feriados.</small></p>
+    <button id="sgsalvar" style="margin-top:10px;width:100%">Salvar esta sugestão</button></div>
+  ${R.avisos.length?`<div class="card"><b>Avisos (${R.avisos.length})</b>${R.avisos.slice(0,15).map(a=>`<p style="margin:6px 0 0"><small>${esc(a)}</small></p>`).join('')}${R.avisos.length>15?`<p class="mut" style="margin:6px 0 0"><small>… e mais ${R.avisos.length-15}.</small></p>`:''}</div>`:''}
+  <div class="card"><b>Por dia</b>${dias.map(k=>{const d=R.porDia[k];return `<div class="row" style="margin:0;padding:7px 0;border-top:1px solid var(--line)"><span class="grow">${SUG_DIAS[parse(k).getDay()]} ${dm(k)}</span>${d.fer?'<small class="mut">Feriado (em branco)</small>':`<small>${d.trab} trabalham · ${d.folg} folgam</small> ${d.trab<d.min?'<span class="tag warn">abaixo</span>':''}`}</div>`}).join('')}</div>
+  <div class="card"><b>Por pessoa</b>${R.emps.map(e=>{const f=R.porFunc[e.id];return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(e.nome)}</b> <small class="mut">${f.turno.en}-${f.turno.sa} (${f.turno.origem})</small><br><small>Folgas: ${f.folgas.length?f.folgas.map(dm).join(', '):'nenhuma'} · ${f.dom} ${f.dom===1?'domingo':'domingos'} de folga</small></div>`}).join('')}</div>`;
+}
+function vSugestao(){
+  const P=sugPadrao(),at=S.emps.filter(e=>e.ativo&&e.tipo!=='flexivel');
+  return `<div class="card"><b>Sugerir escala do mês (5x2)</b><p class="mut" style="margin:4px 0 8px"><small>O app lê o mês anterior (horário de cada um e domingos trabalhados) e propõe o mês escolhido: 5 dias de trabalho e 2 de folga seguidos, folgas espalhadas e domingos divididos. Você confere e só então salva.</small></p>
+    <label>Mês<input type="month" id="sgm" value="${P.ym}"></label>
+    <div class="row"><label class="grow">Mínimo por dia<input type="number" min="0" id="sgmin" placeholder="automático" value="${P.minDia}"></label><label class="grow">Mínimo no domingo<input type="number" min="0" id="sgdom" placeholder="igual ao dia" value="${P.minDom}"></label></div>
+    <div class="row"><label class="grow">Horário padrão: entrada<input type="time" id="sgen" value="${P.en}"></label><label class="grow">Saída<input type="time" id="sgsa" value="${P.sa}"></label></div>
+    <p class="mut" style="margin:0"><small>O horário padrão só vale para quem não tem escala anterior.</small></p></div>
+  <div class="card"><div class="row" style="margin:0"><b class="grow">Quem entra (${S.sugSel.size})</b><button class="ghost sm" id="sgall">Marcar todos</button><button class="ghost sm" id="sgnone">Limpar</button></div>
+    ${at.map(e=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-sg="${e.id}" ${S.sugSel.has(e.id)?'checked':''}><span>${esc(e.nome)} <small class="mut">· ${e.tipo==='rotativo'?'rotativa':'fixa'}${e.cargo?' · '+esc(e.cargo):''}</small></span></label>`).join('')||'<p class="mut">Cadastre funcionários primeiro.</p>'}</div>
+  <button id="sgger" style="width:100%">Gerar sugestão</button>
+  ${sugResumo(S.sug)}`;
+}
+async function salvarSugestao(R){
+  const conv=S.emps.filter(e=>R.ids.includes(e.id)&&e.tipo!=='rotativo');
+  const [de,ate]=mesRange(R.ym),novos=new Set(R.rows.map(r=>r.funcionario_id+'|'+r.data));
+  const velhos=S.dias.filter(x=>R.ids.includes(x.funcionario_id)&&x.data>=de&&x.data<=ate&&!novos.has(x.funcionario_id+'|'+x.data));
+  const msg=`Salvar a escala de ${mesNome(R.ym)} para ${R.N} ${R.N===1?'pessoa':'pessoas'} (${R.rows.length} dias de trabalho)?`+(conv.length?`\n\n${conv.length} ${conv.length===1?'pessoa passa':'pessoas passam'} para escala rotativa: a escala fixa semanal deixa de valer (fica guardada).`:'')+(velhos.length?`\n\n${velhos.length} dias já escalados nesse mês serão trocados (dá para restaurar em Mais > Histórico).`:'');
+  if(!confirm(msg))return;
+  try{
+    if(conv.length){const r=await db.from('funcionarios').update({tipo:'rotativo'}).in('id',conv.map(e=>e.id));if(r.error){if(/tipo_ok|check constraint/i.test(r.error.message))throw Error('Para usar a escala rotativa, rode a migração 008 no Supabase (SQL Editor; veja o README).');throw Error(r.error.message)}}
+    if(velhos.length){await logar('apagou','escala_dia',`Sugestão de escala ${R.ym}: ${velhos.length} dias trocados`,{dias:velhos});for(let i=0;i<velhos.length;i+=100)await ck(db.from('escalas_dia').delete().in('id',velhos.slice(i,i+100).map(r=>r.id)))}
+    const limpa=S.v6Erro?{}:{entrada2:null,saida2:null};
+    for(let i=0;i<R.rows.length;i+=500)await ck(db.from('escalas_dia').upsert(R.rows.slice(i,i+500).map(r=>({...r,...limpa})),{onConflict:'funcionario_id,data'}));
+    S.sug=null;S.day=R.ym+'-01';S.tab='escala';await load();scrollTo(0,0);
+    alert('Escala salva. Para ajustar um dia, toque na pessoa na aba Escala.');
+  }catch(e){alert(e.message)}
+}
+bind.sugestao=()=>{
+  const P=sugPadrao(),lê=()=>{P.ym=$('#sgm').value||P.ym;P.minDia=$('#sgmin').value;P.minDom=$('#sgdom').value;P.en=$('#sgen').value||P.en;P.sa=$('#sgsa').value||P.sa};
+  ['#sgm','#sgmin','#sgdom','#sgen','#sgsa'].forEach(s=>$(s).onchange=lê);
+  document.querySelectorAll('[data-sg]').forEach(c=>c.onchange=()=>{c.checked?S.sugSel.add(c.dataset.sg):S.sugSel.delete(c.dataset.sg);lê();render()});
+  $('#sgall').onclick=()=>{lê();S.emps.filter(e=>e.ativo&&e.tipo!=='flexivel').forEach(e=>S.sugSel.add(e.id));render()};
+  $('#sgnone').onclick=()=>{lê();S.sugSel.clear();render()};
+  $('#sgger').onclick=()=>{lê();S.sug=sugerirEscala({ym:P.ym,ids:[...S.sugSel],minDia:P.minDia===''?0:+P.minDia,minDom:P.minDom===''?'':+P.minDom,padrao:{en:P.en,sa:P.sa}});render();const b=$('#sgsalvar');if(b)b.scrollIntoView({block:'center'})};
+  const sv=$('#sgsalvar');if(sv)sv.onclick=()=>salvarSugestao(S.sug);
+};
 
 /* ===== js/tela-design.js ===== */
 /* Tela: Design (cores, foto de topo e logos) */
