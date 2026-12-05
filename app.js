@@ -1,6 +1,6 @@
 /* ===== js/base.js ===== */
 /* Base: conexão, estado, utilitários de data/texto, ícones e cálculo dos feriados */
-const APP_VERSAO = '12 · 19/11/2026';
+const APP_VERSAO = '13 · 05/12/2026';
 const db = supabase.createClient(CFG.url, CFG.key);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,7 +50,7 @@ const fd=n=>fn(n)+(Math.abs(Math.round(n*100)/100)===1?' dia':' dias');
 /* Regras de negócio: quem trabalha em cada dia (escala fixa, por dia, feriados) e dados do relatório */
 function situ(e,k){
   const f=S.faltas.find(x=>x.funcionario_id===e.id&&x.data===k),cb=S.faltas.filter(x=>x.cobertura_id===e.id&&x.data===k),t=turnoDia(e,k),md=modoFer(k);
-  const sc=S.esc.find(x=>x.funcionario_id===e.id&&x.dia_semana===parse(k).getDay());
+  const sc=idxEsc().get(e.id+'|'+diaSemana(k));
   let sub,tag='',work=false;
   if(t){sub=txtAs(t);work=true}
   else if(e.data_inicio&&k<e.data_inicio){sub='Começa em '+fmt(e.data_inicio);tag='<span class="tag gr">Ainda não começou</span>'}
@@ -68,14 +68,20 @@ const rel=(e,k)=>S.faltas.some(f=>f.funcionario_id===e.id&&f.data===k)||!!turnoD
 const _fc={};
 function ferMapa(y){const sig=y+'|'+S.extras.map(e=>e.data+e.nome).join(',');if(!_fc[y]||_fc[y].sig!==sig)_fc[y]={sig,m:feriados(y)};return _fc[y].m}
 const modoFer=k=>ferMapa(+k.slice(0,4))[k]?(S.fmodo[k]||'especial'):null;
+// Índices para achar a escala de um dia sem varrer a lista inteira (importante com 100+ funcionários)
+const _ix={};
+function idxDias(){if(_ix.d!==S.dias||_ix.dn!==S.dias.length){_ix.d=S.dias;_ix.dn=S.dias.length;const m=new Map();S.dias.forEach(x=>{const c=x.funcionario_id+'|'+x.data;if(!m.has(c))m.set(c,x)});_ix.dm=m}return _ix.dm}
+function idxEsc(){if(_ix.e!==S.esc||_ix.en!==S.esc.length){_ix.e=S.esc;_ix.en=S.esc.length;const m=new Map();S.esc.forEach(x=>{const c=x.funcionario_id+'|'+x.dia_semana;if(!m.has(c))m.set(c,x)});_ix.em=m}return _ix.em}
+const _dow=new Map();
+const diaSemana=k=>{let v=_dow.get(k);if(v===undefined){v=parse(k).getDay();_dow.set(k,v)}return v};
 function turnoDia(e,k){
   const md=modoFer(k);
   if(md==='fechado'&&e.tipo!=='flexivel')return null;
-  const ov=S.dias.find(x=>x.funcionario_id===e.id&&x.data===k);
+  const ov=idxDias().get(e.id+'|'+k);
   if(ov)return {en:hhmm(ov.entrada),sa:hhmm(ov.saida),...(ov.entrada2&&ov.saida2?{en2:hhmm(ov.entrada2),sa2:hhmm(ov.saida2)}:{})};
   if(e.tipo==='flexivel'||md==='especial')return null;
   if(e.data_inicio&&k<e.data_inicio)return null; // ainda não tinha começado
-  const sc=S.esc.find(x=>x.funcionario_id===e.id&&x.dia_semana===parse(k).getDay());
+  const sc=idxEsc().get(e.id+'|'+diaSemana(k));
   return sc&&!sc.folga&&sc.entrada&&sc.saida?{en:hhmm(sc.entrada),sa:hhmm(sc.saida)}:null;
 }
 // Turno com dois períodos no mesmo dia (entra, sai e volta): en/sa = 1º período, en2/sa2 = retorno
@@ -196,16 +202,16 @@ async function tudo(tabela,ordem){
 }
 async function load(){
   try{
-    const rs=await Promise.all([tudo('funcionarios','nome'),tudo('escalas','id'),tudo('faltas','data'),tudo('feriados_extras','data'),tudo('escalas_dia','data')]);
-    rs.forEach(r=>{if(r.error)throw r.error});
-    S.emps=rs[0].data;S.esc=rs[1].data;S.faltas=rs[2].data.reverse();S.extras=rs[3].data;S.dias=rs[4].data;
-    // tabelas das migrações 003 e 004: se faltarem, as telas que as usam avisam
-    const fr=await tudo('feriado_modo','data');
+    // tudo de uma vez só (em paralelo): no celular cada pedido em fila custa tempo de rede
+    const [r0,r1,r2,r3,r4,fr,sf,an,p6,ph]=await Promise.all([tudo('funcionarios','nome'),tudo('escalas','id'),tudo('faltas','data'),tudo('feriados_extras','data'),tudo('escalas_dia','data'),
+      tudo('feriado_modo','data'),tudo('saldo_folgas','data'),tudo('anotacoes','chave'),db.from('escalas_dia').select('entrada2').limit(1),tudo('pagamentos_horas','data')]);
+    [r0,r1,r2,r3,r4].forEach(r=>{if(r.error)throw r.error});
+    S.emps=r0.data;S.esc=r1.data;S.faltas=r2.data.reverse();S.extras=r3.data;S.dias=r4.data;
+    // tabelas das migrações 003 a 007: se faltarem, as telas que as usam avisam
     S.fmErro=!!fr.error;S.fmodo=fr.error?{}:Object.fromEntries(fr.data.map(r=>[r.data,r.modo]));
-    const sf=await tudo('saldo_folgas','data'),an=await tudo('anotacoes','chave');
     S.v4Erro=!!(sf.error||an.error);S.saldo=sf.error?[]:sf.data;S.notas=an.error?{}:Object.fromEntries(an.data.map(r=>[r.chave,r.texto]));
-    const p6=await db.from('escalas_dia').select('entrada2').limit(1);S.v6Erro=!!p6.error;
-    const ph=await tudo('pagamentos_horas','data');S.v5Erro=!!ph.error;S.pagH=ph.error?[]:ph.data;
+    S.v6Erro=!!p6.error;
+    S.v5Erro=!!ph.error;S.pagH=ph.error?[]:ph.data;
     S.histOk=false;
     if(!S.dsOk){S.dsOk=true;await carregaDS()}
   }catch(e){alert('Erro ao carregar: '+e.message)}
