@@ -1,6 +1,6 @@
 /* ===== js/base.js ===== */
 /* Base: conexão, estado, utilitários de data/texto, ícones e cálculo dos feriados */
-const APP_VERSAO = '14 · 05/12/2026';
+const APP_VERSAO = '15 · 05/12/2026';
 const db = supabase.createClient(CFG.url, CFG.key);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -241,8 +241,8 @@ function modal(title, body, onSave, label){
 }
 const opts = (list, sel) => list.map(([v,t]) => `<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
 const NAV=[['inicio','Início','home'],['escala','Escala','cal'],['faltas','Faltas','clip'],['func','Equipe','users'],['mais','Mais','more']];
-const SUB={sugestao:'Sugerir escala do mês',horasdev:'Horas devidas',feriados:'Feriados',resumo:'Relatório',conta:'Minha conta',sabados:'Escala dos sábados',ponto:'Folha de ponto',relper:'Relatório por período',design:'Design',ferescala:'Escala dos feriados',saldo:'Saldo de folgas',saldoemp:'Extrato de folgas',historico:'Histórico',backup:'Backup'};
-const BACK={sugestao:['mais','Mais'],horasdev:['inicio','Início'],sabados:['escala','Escala'],ponto:['func','Equipe'],relper:['resumo','Relatório'],saldoemp:['saldo','Saldo de folgas']};
+const SUB={imprimir:'Imprimir escala',sugestao:'Sugerir escala do mês',horasdev:'Horas devidas',feriados:'Feriados',resumo:'Relatório',conta:'Minha conta',sabados:'Escala dos sábados',ponto:'Folha de ponto',relper:'Relatório por período',design:'Design',ferescala:'Escala dos feriados',saldo:'Saldo de folgas',saldoemp:'Extrato de folgas',historico:'Histórico',backup:'Backup'};
+const BACK={imprimir:['mais','Mais'],sugestao:['mais','Mais'],horasdev:['inicio','Início'],sabados:['escala','Escala'],ponto:['func','Equipe'],relper:['resumo','Relatório'],saldoemp:['saldo','Saldo de folgas']};
 const bind = {};
 function hdr(t,sub,u){
   const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -254,7 +254,7 @@ function hdr(t,sub,u){
 }
 function render(){
   const t=S.tab, sub=SUB[t], nav=BACK[t]&&NAV.some(n=>n[0]===BACK[t][0])?BACK[t][0]:sub?'mais':t, u=(S.user&&S.user.user_metadata)||{};
-  const V={inicio:vInicio,escala:vEscala,faltas:vFaltas,func:vFunc,mais:vMais,feriados:vFeriados,resumo:vResumo,conta:vConta,sabados:vSabados,ponto:vPonto,relper:vRelPer,design:vDesign,ferescala:vFerEscala,saldo:vSaldo,saldoemp:vSaldoEmp,horasdev:vHorasDev,sugestao:vSugestao,historico:vHistorico,backup:vBackup};
+  const V={inicio:vInicio,escala:vEscala,faltas:vFaltas,func:vFunc,mais:vMais,feriados:vFeriados,resumo:vResumo,conta:vConta,sabados:vSabados,ponto:vPonto,relper:vRelPer,design:vDesign,ferescala:vFerEscala,saldo:vSaldo,saldoemp:vSaldoEmp,horasdev:vHorasDev,sugestao:vSugestao,imprimir:vImprimir,historico:vHistorico,backup:vBackup};
   $('#app').innerHTML=`${hdr(t,sub,u)}
   <main>${V[t]()}</main>${(t==='faltas'||t==='func')?'<button class="fab" id="fab">+</button>':''}
   <nav class="bn">${NAV.map(([k,n,i])=>`<button class="${nav===k?'on':''}" data-t="${k}"><i>${ic(i)}</i>${n}</button>`).join('')}</nav>`;
@@ -316,7 +316,7 @@ bind.inicio=()=>{
   document.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{pendencias()[+b.dataset.pd].ir();render();scrollTo(0,0)});
 };
 function vMais(){
-  return `<div class="card">${[['sugestao','cal','Sugerir escala do mês','Escala 5x2 a partir do mês anterior'],['sabados','cal','Escala dos sábados','Planeje o mês inteiro'],['ferescala','star','Escala dos feriados','Aberto, fechado ou horário especial'],['feriados','star','Feriados','Nacionais e extras'],['saldo','cal','Saldo de folgas','Dias de folga de cada um, com anotações'],['resumo','chart','Relatório','Tudo do mês para os donos'],['historico','history','Histórico','Veja e restaure o que foi apagado'],['backup','download','Backup','Baixe ou restaure todos os dados'],['design','palette','Design','Cores, foto de topo e logo'],['conta','user','Minha conta','Perfil, senha e instalar app']].map(([k,i,t,d],n)=>`<div class="it" data-go="${k}"><div class="av">${ic(i)}</div><div class="grow"><b>${t}</b><br><small>${d}</small></div>${ic('chev')}</div>`).join('')}
+  return `<div class="card">${[['imprimir','cal','Imprimir escala','Dia, semana ou mês em PDF e texto'],['sugestao','cal','Sugerir escala do mês','Escala 5x2 a partir do mês anterior'],['sabados','cal','Escala dos sábados','Planeje o mês inteiro'],['ferescala','star','Escala dos feriados','Aberto, fechado ou horário especial'],['feriados','star','Feriados','Nacionais e extras'],['saldo','cal','Saldo de folgas','Dias de folga de cada um, com anotações'],['resumo','chart','Relatório','Tudo do mês para os donos'],['historico','history','Histórico','Veja e restaure o que foi apagado'],['backup','download','Backup','Baixe ou restaure todos os dados'],['design','palette','Design','Cores, foto de topo e logo'],['conta','user','Minha conta','Perfil, senha e instalar app']].map(([k,i,t,d],n)=>`<div class="it" data-go="${k}"><div class="av">${ic(i)}</div><div class="grow"><b>${t}</b><br><small>${d}</small></div>${ic('chev')}</div>`).join('')}
   <div class="it" id="so"><div class="av t4">${ic('out')}</div><div class="grow"><b>Sair</b></div></div></div><p class="mut" style="text-align:center;margin:10px 0 0"><small>Versão ${APP_VERSAO}</small></p>`;
 }
 bind.mais=()=>{
@@ -851,13 +851,13 @@ function corpoFunc(D){
 const nomeArq=D=>{const x=D.empId&&D.func[0];return `Relatorio_${slug(x?x.e.nome:'equipe')}_${D.de}_a_${D.ate}`};
 // Quem está escalado nos dias dados (para nunca esquecer alguém que foi escalado depois da lista salva)
 const escaladosEm=ds=>S.emps.filter(e=>e.ativo&&ds.some(d=>turnoDia(e,d))).map(e=>e.id);
-function escolheQuem(acao,label,extra){
-  const at=S.emps.filter(e=>e.ativo),sel=[...new Set([...(DS.sabSel||at.filter(e=>e.tipo!=='flexivel').map(e=>e.id)),...(extra||[])])].filter(id=>at.some(e=>e.id===id));
+function escolheQuem(acao,label,extra,exato){
+  const at=S.emps.filter(e=>e.ativo),sel=(exato?extra:[...new Set([...(DS.sabSel||at.filter(e=>e.tipo!=='flexivel').map(e=>e.id)),...(extra||[])])]).filter(id=>at.some(e=>e.id===id));
   if(!at.length)return alert('Cadastre funcionários primeiro.');
   modal('Quem aparece na escala',`<p class="mut" style="margin-top:0"><small>Marque as pessoas que entram no arquivo (ex.: só os professores).</small></p>${at.map(e=>`<label style="color:var(--ink);display:flex;align-items:center;margin:10px 0;font-size:15px"><input type="checkbox" name="q_${e.id}" ${sel.includes(e.id)?'checked':''}>${esc(e.nome)}${e.tipo==='flexivel'?' <small style="margin-left:6px">(flexível)</small>':''}</label>`).join('')}`,async d=>{
     const ids=at.filter(e=>d.querySelector(`[name="q_${e.id}"]`).checked).map(e=>e.id);
     if(!ids.length)throw Error('Marque pelo menos uma pessoa.');
-    DS.sabSel=ids;salvarDS();await acao(ids);
+    if(!exato){DS.sabSel=ids;salvarDS()}await acao(ids);
   },label);
 }
 async function copiarRel(D){const t=textoRel(D);try{await navigator.clipboard.writeText(t);alert('Relatório copiado.')}catch{prompt('Copie o texto:',t)}}
@@ -1291,6 +1291,160 @@ bind.sugestao=()=>{
   $('#sgnone').onclick=()=>{lê();S.sugSel.clear();render()};
   $('#sgger').onclick=()=>{lê();S.sug=sugerirEscala({ym:P.ym,ids:[...S.sugSel],minDia:P.minDia===''?0:+P.minDia,minDom:P.minDom===''?'':+P.minDom,padrao:{en:P.en,sa:P.sa}});render();const b=$('#sgsalvar');if(b)b.scrollIntoView({block:'center'})};
   const sv=$('#sgsalvar');if(sv)sv.onclick=()=>salvarSugestao(S.sug);
+};
+
+/* ===== js/imprimir.js ===== */
+/* Imprimir escala: dia, semana ou mês, em PDF e em texto para o WhatsApp */
+const IMP_DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'],IMP_CURTO=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'],IMP_INI=['D','S','T','Q','Q','S','S'];
+
+function impPeriodo(modo,ref){
+  if(modo==='dia')return {de:ref,ate:ref,rot:IMP_DIAS[parse(ref).getDay()]+', '+fmt(ref),arq:'Escala_Dia_'+ref};
+  if(modo==='semana'){const m=monday(parse(ref)),f=new Date(m);f.setDate(f.getDate()+6);return {de:iso(m),ate:iso(f),rot:'Semana de '+fmt(iso(m))+' a '+fmt(iso(f)),arq:'Escala_Semana_'+iso(m)}}
+  const [de,ate]=mesRange(ref);return {de,ate,rot:mesNome(ref),arq:'Escala_Mes_'+ref};
+}
+// Dados de quem trabalha e quem folga em cada dia do período
+function impDados(modo,ref,ids){
+  const P=impPeriodo(modo,ref),dias=[];
+  for(let d=parse(P.de);iso(d)<=P.ate;d.setDate(d.getDate()+1))dias.push(iso(d));
+  const emps=S.emps.filter(e=>e.ativo&&ids.includes(e.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const FM={};[...new Set(dias.map(k=>+k.slice(0,4)))].forEach(y=>Object.assign(FM,ferMapa(y)));
+  const cel=(e,k)=>{const t=turnoDia(e,k);if(t)return {t};if(FM[k])return {fer:typeof FM[k]==='string'?FM[k]:'Feriado'};if(e.data_inicio&&k<e.data_inicio)return {ini:1};if(e.tipo==='flexivel')return {flex:1};return {folga:1}};
+  const g={};emps.forEach(e=>{g[e.id]={};dias.forEach(k=>g[e.id][k]=cel(e,k))});
+  const dia=k=>{const tr=emps.filter(e=>g[e.id][k].t).sort((a,b)=>g[a.id][k].t.en.localeCompare(g[b.id][k].t.en)||a.nome.localeCompare(b.nome,'pt-BR')),
+    fo=emps.filter(e=>g[e.id][k].folga||g[e.id][k].flex),fe=FM[k]?(typeof FM[k]==='string'?FM[k]:'Feriado'):null;return {tr,fo,fe}};
+  return {P,modo,dias,emps,g,dia,FM};
+}
+const impCmp=t=>{const h=x=>x.endsWith(':00')?x.slice(0,2):x;return h(t.en)+'-'+h(t.sa)+(t.en2?' '+h(t.en2)+'-'+h(t.sa2):'')};
+
+// ---------- Texto para o WhatsApp ----------
+function textoEscala(modo,ref,ids){
+  const D=impDados(modo,ref,ids),L=[];
+  if(!D.emps.length)return 'Nenhuma pessoa escolhida.';
+  const bloco=k=>{
+    const {tr,fo,fe}=D.dia(k),grp={};tr.forEach(e=>{const t=D.g[e.id][k].t,c=txtAs(t);(grp[c]=grp[c]||[]).push(e.nome)});
+    const o=[];if(fe)o.push('Feriado: '+fe);
+    Object.entries(grp).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([h,n])=>o.push(`${h}: ${n.join(', ')}`));
+    if(!tr.length)o.push(fe?'Ninguém escalado.':'Ninguém escalado neste dia.');
+    if(fo.length)o.push(`${fe?'Não escalados':'Folga'} (${fo.length}): ${fo.map(e=>e.nome).join(', ')}`);
+    return o;
+  };
+  if(modo==='dia'){L.push('*ESCALA DO DIA*',D.P.rot,'');bloco(D.dias[0]).forEach(x=>L.push(x))}
+  else if(modo==='semana'){L.push('*ESCALA DA SEMANA*',D.P.rot);D.dias.forEach(k=>{L.push('',`*${IMP_CURTO[parse(k).getDay()]} ${dm(k)}*`);bloco(k).forEach(x=>L.push(x))})}
+  else{
+    L.push('*ESCALA DE '+D.P.rot.toUpperCase()+'*','');
+    D.emps.forEach(e=>{
+      const hs={},fs=[];D.dias.forEach(k=>{const c=D.g[e.id][k];if(c.t){const h=txtAs(c.t);hs[h]=(hs[h]||0)+1}else if(c.folga)fs.push(k.slice(8))});
+      const h=Object.entries(hs).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).join(' / ')||'sem horário';
+      L.push(`${e.nome} (${h})`+(fs.length?`: folga dia ${fs.join(', ')}`:''));
+    });
+  }
+  const nt=nota(modo==='mes'?'imp:'+ref:'imp:'+D.P.de);if(nt)L.push('','Obs: '+nt);
+  return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+
+// ---------- PDF ----------
+function baixarEscalaPDF(modo,ref,ids){
+  const J=window.jspdf&&window.jspdf.jsPDF;
+  if(!J){alert('Não consegui carregar o gerador de PDF (precisa de internet). Tente de novo com internet.');return}
+  const D=impDados(modo,ref,ids);
+  if(!D.emps.length)return alert('Escolha pelo menos uma pessoa.');
+  const doc=new J({unit:'mm',format:'a4'}),c=pdfCtx(doc),{K,F,T,S,ft,L,W,PH,M,CW}=c;
+  cabecalhoPDF(doc,c,modo==='dia'?'ESCALA DO DIA':modo==='semana'?'ESCALA DA SEMANA':'ESCALA DO MÊS',modo==='dia'?D.P.rot:modo==='semana'?D.P.rot.replace('Semana de ',''):D.P.rot,(modo==='semana'?'Semana   ·   ':'')+D.emps.length+' pessoas   ·   Gerado em '+new Date().toLocaleDateString('pt-BR'));
+  let y=47;const ensure=h=>{if(y+h>PH-16){doc.addPage();y=M}};
+  const secao=t=>{ensure(18);F(K.pri);doc.roundedRect(M,y,2.2,6.5,1,1,'F');ft(12,true);T(K.ink);doc.text(L(t),M+5,y+5);y+=11};
+  const corta=(t,mw)=>{t=L(t);if(doc.getTextWidth(t)>mw){while(t.length>1&&doc.getTextWidth(t+'...')>mw)t=t.slice(0,-1);t+='...'}return t};
+  const nt=nota(modo==='mes'?'imp:'+ref:'imp:'+D.P.de);
+  if(nt){ft(9,false);T(K.mut);const ls=doc.splitTextToSize(L('Obs: '+nt),CW);ensure(ls.length*4+4);ls.forEach(t=>{doc.text(t,M,y);y+=4});y+=3}
+
+  if(modo==='dia'){
+    const {tr,fo,fe}=D.dia(D.dias[0]);
+    if(fe){ft(10,true);T(K.warn);doc.text(L('Feriado: '+fe),M,y);y+=8}
+    secao('Trabalham ('+tr.length+')');
+    const cols=[{t:'Funcionário',w:84},{t:'Horário',w:62},{t:'Horas',w:36,al:'r'}],rh=7.4,hh=8;
+    const cab=()=>{F(K.head);doc.rect(M,y,CW,hh,'F');ft(7.5,true);T(K.mut);let cx=M;cols.forEach(co=>{doc.text(L(co.t).toUpperCase(),co.al==='r'?cx+co.w-3:cx+3,y+5.3,{align:co.al==='r'?'right':'left'});cx+=co.w});y+=hh};
+    if(!tr.length){ft(9.5,false);T(K.mut);doc.text(L(fe?'Ninguém escalado neste feriado.':'Ninguém escalado neste dia.'),M,y+3);y+=10}
+    else{ensure(hh+rh*2);cab();
+      tr.forEach((e,i)=>{if(y+rh>PH-16){doc.addPage();y=M;cab()}
+        if(i%2){F(K.zebra);doc.rect(M,y,CW,rh,'F')}
+        const t=D.g[e.id][D.dias[0]].t;ft(8.5,true);T(K.ink);doc.text(corta(e.nome,cols[0].w-6),M+3,y+5);
+        ft(8.5,false);doc.text(corta(txtT(t,' - '),cols[1].w-6),M+cols[0].w+3,y+5);
+        ft(8.5,true);doc.text(L(fh(horasT(t))),M+CW-3,y+5,{align:'right'});y+=rh});
+      y+=6}
+    secao((fe?'Não escalados (':'Folgam (')+fo.length+')');
+    ft(9,false);T(K.ink);
+    if(!fo.length){T(K.mut);doc.text(L('Ninguém.'),M,y+3);y+=8}
+    else{const ls=doc.splitTextToSize(L(fo.map(e=>e.nome).join('   ·   ')),CW);ls.forEach(t=>{ensure(5);doc.text(t,M,y+3);y+=4.8});y+=4}
+  }
+  else if(modo==='semana'){
+    const nc=D.dias.length,w0=40,wd=(CW-w0)/nc,rh=7.4,hh=10,cols=D.dias;
+    const cab=()=>{F(K.head);doc.rect(M,y,CW,hh,'F');ft(7.5,true);T(K.mut);doc.text('FUNCIONÁRIO',M+3,y+6);cols.forEach((k,i)=>{const cx=M+w0+i*wd;doc.text(L(IMP_CURTO[parse(k).getDay()]),cx+wd/2,y+4.2,{align:'center'});ft(7,false);doc.text(L(dm(k)),cx+wd/2,y+8.2,{align:'center'});ft(7.5,true)});y+=hh};
+    ensure(hh+rh*2);cab();
+    D.emps.forEach((e,i)=>{if(y+rh>PH-16){doc.addPage();y=M;cab()}
+      if(i%2){F(K.zebra);doc.rect(M,y,CW,rh,'F')}
+      ft(8,true);T(K.ink);doc.text(corta(e.nome,w0-5),M+3,y+5);
+      cols.forEach((k,j)=>{const cx=M+w0+j*wd,x=D.g[e.id][k];
+        if(x.t){ft(7,true);T(K.ink);doc.text(corta(impCmp(x.t),wd-1),cx+wd/2,y+5,{align:'center'})}
+        else if(x.folga){F(K.grb);doc.rect(cx+.6,y+.8,wd-1.2,rh-1.6,'F');ft(6.5,true);T(K.gr);doc.text('FOLGA',cx+wd/2,y+4.9,{align:'center'})}
+        else if(x.fer){F(K.warnb);doc.rect(cx+.6,y+.8,wd-1.2,rh-1.6,'F');ft(6.2,true);T(K.warn);doc.text('FERIADO',cx+wd/2,y+4.9,{align:'center'})}
+        else{ft(7,false);T(K.mut);doc.text('-',cx+wd/2,y+5,{align:'center'})}});
+      y+=rh});
+    // total por dia
+    ensure(rh+4);S(K.line);doc.setLineWidth(.4);doc.line(M,y,M+CW,y);ft(8,true);T(K.ink);doc.text('Trabalham',M+3,y+5);
+    cols.forEach((k,j)=>{ft(8.5,true);T(K.ok);doc.text(String(D.dia(k).tr.length),M+w0+j*wd+wd/2,y+5,{align:'center'})});y+=rh+4;
+  }
+  else{
+    // mês: uma linha por pessoa e uma coluna por dia; cada horário vira uma letra (legenda no fim)
+    const nd=D.dias.length,w0=38,wd=(CW-w0)/nd,rh=5.6,hh=10,cnt={};
+    D.emps.forEach(e=>D.dias.forEach(k=>{const t=D.g[e.id][k].t;if(t){const h=txtT(t,'-');cnt[h]=(cnt[h]||0)+1}}));
+    const letras='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',leg=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map((x,i)=>({h:x[0],c:letras[i]||'#'})),cod={};leg.forEach(l=>cod[l.h]=l.c);
+    const cab=()=>{F(K.head);doc.rect(M,y,CW,hh,'F');ft(7.5,true);T(K.mut);doc.text('FUNCIONÁRIO',M+3,y+6);
+      D.dias.forEach((k,i)=>{const cx=M+w0+i*wd,wk=[0,6].includes(parse(k).getDay());if(wk){F(K.grb);doc.rect(cx,y,wd,hh,'F')}ft(6,true);T(K.mut);doc.text(IMP_INI[parse(k).getDay()],cx+wd/2,y+4,{align:'center'});ft(6,false);T(K.ink);doc.text(k.slice(8),cx+wd/2,y+8,{align:'center'})});y+=hh};
+    ensure(hh+rh*3);cab();
+    D.emps.forEach((e,i)=>{if(y+rh>PH-16){doc.addPage();y=M;cab()}
+      if(i%2){F(K.zebra);doc.rect(M,y,CW,rh,'F')}
+      ft(7,true);T(K.ink);doc.text(corta(e.nome,w0-4),M+2,y+3.9);
+      D.dias.forEach((k,j)=>{const cx=M+j*0+M*0+M+w0+j*wd-M,x=D.g[e.id][k];
+        if(x.t){ft(6.5,true);T(K.ink);doc.text(cod[txtT(x.t,'-')]||'#',cx+wd/2,y+3.9,{align:'center'})}
+        else if(x.folga){F(K.grb);doc.rect(cx+.25,y+.5,wd-.5,rh-1,'F');ft(6,true);T(K.gr);doc.text('F',cx+wd/2,y+3.8,{align:'center'})}
+        else if(x.fer){F(K.warnb);doc.rect(cx+.25,y+.5,wd-.5,rh-1,'F')}
+        else{ft(6,false);T(K.mut);doc.text('-',cx+wd/2,y+3.8,{align:'center'})}});
+      y+=rh});
+    ensure(rh+4);S(K.line);doc.setLineWidth(.4);doc.line(M,y,M+CW,y);ft(7,true);T(K.ink);doc.text('Trabalham',M+2,y+3.9);
+    D.dias.forEach((k,j)=>{ft(6,true);T(K.ok);doc.text(String(D.dia(k).tr.length),M+w0+j*wd+wd/2,y+3.9,{align:'center'})});y+=rh+6;
+    secao('Legenda');
+    leg.forEach(l=>{ensure(6);ft(9,true);T(K.pri);doc.text(L(l.c),M+3,y+3);ft(9,false);T(K.ink);doc.text(L(l.h.replace(/-/g,' - ').replace(' e ','   e   ')+'   ('+cnt[l.h]+(cnt[l.h]===1?' dia':' dias')+')'),M+12,y+3);y+=5.6});
+    ensure(18);y+=2;F(K.grb);doc.rect(M+1,y,6,4.4,'F');ft(7,true);T(K.gr);doc.text('F',M+4,y+3.2,{align:'center'});ft(9,false);T(K.ink);doc.text('Folga',M+12,y+3.3);y+=6;
+    F(K.warnb);doc.rect(M+1,y,6,4.4,'F');ft(9,false);T(K.ink);doc.text(L('Feriado (em branco: ninguém escalado, salvo quem foi escalado pela tela de feriados)'),M+12,y+3.3);y+=6;
+    ft(9,false);T(K.mut);doc.text(L('-  Ainda não começou ou sem escala fixa'),M+12,y+3.3);y+=6;
+  }
+  const nn=doc.getNumberOfPages();
+  for(let i=1;i<=nn;i++){doc.setPage(i);S(K.line);doc.setLineWidth(.3);doc.line(M,PH-12,W-M,PH-12);ft(7.5,false);T(K.mut);doc.text(modo==='dia'?'Escala do dia':modo==='semana'?'Escala da semana':'Escala do mês',M,PH-7.5);doc.text(L('Página '+i+' de '+nn),W-M,PH-7.5,{align:'right'})}
+  doc.save(D.P.arq+'.pdf');
+}
+
+// ---------- Tela ----------
+function impEstado(){
+  if(!S.impP){const h=iso(new Date());S.impP={modo:'semana',ref:h,ym:h.slice(0,7)}}
+  return S.impP;
+}
+function impIds(){const at=S.emps.filter(e=>e.ativo);return (S.impIds||at.map(e=>e.id)).filter(id=>at.some(e=>e.id===id))}
+function vImprimir(){
+  const P=impEstado(),n=impIds().length,tot=S.emps.filter(e=>e.ativo).length;
+  return `<div class="card"><b>Imprimir ou enviar a escala</b><p class="mut" style="margin:4px 0 8px"><small>Gera o PDF ou o texto (para colar no WhatsApp) com quem trabalha, o horário e quem folga em cada dia.</small></p>
+    <label>Período<select id="ipm"><option value="dia" ${P.modo==='dia'?'selected':''}>Um dia</option><option value="semana" ${P.modo==='semana'?'selected':''}>Uma semana</option><option value="mes" ${P.modo==='mes'?'selected':''}>Um mês</option></select></label>
+    ${P.modo==='mes'?`<label>Mês<input type="month" id="ipy" value="${P.ym}"></label>`:`<label>${P.modo==='dia'?'Dia':'Qualquer dia da semana'}<input type="date" id="ipd" value="${P.ref}"></label>`}
+    <div class="row" style="margin:6px 0 10px"><div class="grow"><small>${n===tot?'Todos os funcionários ('+n+')':n+' de '+tot+' funcionários'}</small></div><button class="ghost sm" id="ipq">Escolher quem aparece</button></div>
+    <div class="row"><button class="grow" id="ippdf">Baixar PDF</button><button class="ghost grow" id="iptxt">Copiar texto</button></div>
+    <button class="ghost" id="ipnt" style="width:100%;margin-top:10px">${nota(P.modo==='mes'?'imp:'+P.ym:'imp:'+impPeriodo(P.modo,P.ref).de)?'Editar anotação':'Anotação para este período'}</button></div>`;
+}
+bind.imprimir=()=>{
+  const P=impEstado(),ref=()=>P.modo==='mes'?P.ym:P.ref,chave=()=>P.modo==='mes'?'imp:'+P.ym:'imp:'+impPeriodo(P.modo,P.ref).de;
+  $('#ipm').onchange=e=>{P.modo=e.target.value;render()};
+  const d=$('#ipd'),y=$('#ipy');if(d)d.onchange=e=>{P.ref=e.target.value||P.ref;render()};if(y)y.onchange=e=>{P.ym=e.target.value||P.ym;render()};
+  $('#ipq').onclick=()=>escolheQuem(ids=>{S.impIds=ids;render()},'Usar',impIds(),true);
+  $('#ippdf').onclick=()=>baixarEscalaPDF(P.modo,ref(),impIds());
+  $('#iptxt').onclick=async()=>{const t=textoEscala(P.modo,ref(),impIds());try{await navigator.clipboard.writeText(t);alert('Escala copiada. É só colar no WhatsApp.')}catch{prompt('Copie o texto:',t)}};
+  $('#ipnt').onclick=()=>editaNota(chave(),'Anotação desta escala');
 };
 
 /* ===== js/tela-design.js ===== */
